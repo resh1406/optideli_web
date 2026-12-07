@@ -2,13 +2,12 @@ import { useState } from "react";
 import { UserPlus, LogIn, ArrowRight, Navigation, ShieldCheck, Truck } from "lucide-react";
 
 export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
-  // Default to "SIGNUP" first when not logged in
-  const [authMode, setAuthMode] = useState("SIGNUP"); // "SIGNUP" | "LOGIN"
+  // Starts on SIGNUP first with empty basic fields
+  const [isSignUp, setIsSignUp] = useState(true);
   const [role, setRole] = useState("ADMIN");
 
-  // Shared & Sign-Up fields
   const [fullName, setFullName] = useState("");
-  const [identifier, setIdentifier] = useState("");
+  const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [error, setError] = useState("");
@@ -16,39 +15,22 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
 
   const defaultKitchenId = kitchens?.[0]?.id || "KIT-01";
 
-  const handleRoleSwitch = (selectedRole) => {
-    setRole(selectedRole);
+  const switchRole = (newRole) => {
+    setRole(newRole);
     setError("");
     setSuccessMsg("");
-    if (authMode === "LOGIN") {
-      if (selectedRole === "ADMIN") {
-        setIdentifier("admin@optideli.com");
-        setPassword("123456");
-      } else {
-        setIdentifier("DRV01");
-        setPassword("1234");
-      }
-    } else {
-      setIdentifier("");
-      setPassword("");
-    }
+    setEmailOrPhone("");
+    setPassword("");
   };
 
-  const toggleAuthMode = () => {
-    const nextMode = authMode === "SIGNUP" ? "LOGIN" : "SIGNUP";
-    setAuthMode(nextMode);
+  const switchMode = () => {
+    setIsSignUp((prev) => !prev);
     setError("");
     setSuccessMsg("");
-
-    if (nextMode === "LOGIN") {
-      setIdentifier(role === "ADMIN" ? "admin@optideli.com" : "DRV01");
-      setPassword(role === "ADMIN" ? "123456" : "1234");
-    } else {
-      setFullName("");
-      setIdentifier("");
-      setPassword("");
-      setVehicleNumber("");
-    }
+    setFullName("");
+    setEmailOrPhone("");
+    setPassword("");
+    setVehicleNumber("");
   };
 
   const handleSubmit = (e) => {
@@ -56,15 +38,14 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
     setError("");
     setSuccessMsg("");
 
-    const input = identifier.trim();
-
-    if (!input || !password.trim()) {
+    const contact = emailOrPhone.trim();
+    if (!contact || !password.trim()) {
       setError("Please fill in all required fields.");
       return;
     }
 
-    // SIGN UP FLOW
-    if (authMode === "SIGNUP") {
+    // 1. SIGN UP (Default First Screen)
+    if (isSignUp) {
       if (!fullName.trim()) {
         setError("Please enter your full name.");
         return;
@@ -75,10 +56,10 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
         const newDriver = {
           id: newDriverId,
           name: fullName.trim(),
-          phone: input,
-          vehicle_number: vehicleNumber.trim() || "TS09-NEW-0001",
+          phone: contact,
+          vehicle_number: vehicleNumber.trim() || "TS09-EV-0001",
           capacity_kg: 25,
-          status: "PENDING", // New drivers wait for Admin approval
+          status: "PENDING",
         };
 
         if (setDrivers) {
@@ -86,44 +67,42 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
         }
 
         setSuccessMsg(
-          `Driver account created! Your Driver ID is ${newDriverId}. Switch to Admin to approve this account, then log in.`
+          `Signed up! Your Driver ID is ${newDriverId}. Switch to Admin to approve your ID, then Log In.`
         );
-        setAuthMode("LOGIN");
-        setIdentifier(newDriverId);
+        setIsSignUp(false);
+        setEmailOrPhone(newDriverId);
+        setPassword("");
         return;
       }
 
-      // Admin Sign Up -> logs straight into Admin Dashboard
+      // Admin Sign Up -> enters Admin Dashboard directly
       onLogin({
         id: `ADM-${Date.now().toString().slice(-3)}`,
         name: fullName.trim(),
-        email: input,
+        email: contact,
         role: "ADMIN",
         kitchen_id: defaultKitchenId,
       });
       return;
     }
 
-    // LOG IN FLOW
+    // 2. LOG IN (For existing users)
     if (role === "DRIVER") {
-      const matchedDriver = drivers?.find(
-        (d) => d.id.toUpperCase() === input.toUpperCase()
+      const found = drivers?.find(
+        (d) => d.id.toUpperCase() === contact.toUpperCase()
       );
-
-      if (!matchedDriver) {
-        setError("Driver ID not found. Try DRV01, DRV02, or sign up first.");
+      if (!found) {
+        setError("Driver ID not found. Sign up first or use DRV01.");
         return;
       }
-
-      if (matchedDriver.status !== "APPROVED") {
-        setError(`Account (${matchedDriver.name}) is awaiting Admin approval.`);
+      if (found.status !== "APPROVED") {
+        setError(`Driver ${found.name} (${found.id}) is waiting for Admin approval.`);
         return;
       }
-
       onLogin({
-        id: matchedDriver.id,
-        name: matchedDriver.name,
-        vehicle_number: matchedDriver.vehicle_number,
+        id: found.id,
+        name: found.name,
+        vehicle_number: found.vehicle_number,
         role: "DRIVER",
         kitchen_id: defaultKitchenId,
       });
@@ -133,8 +112,8 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
     // Admin Log In
     onLogin({
       id: "ADM-01",
-      name: input.includes("@") ? input.split("@")[0] : input,
-      email: input,
+      name: contact.includes("@") ? contact.split("@")[0] : contact,
+      email: contact,
       role: "ADMIN",
       kitchen_id: defaultKitchenId,
     });
@@ -145,29 +124,30 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
       <div
         style={{
           background: "#ffffff",
-          borderRadius: "12px",
+          borderRadius: "14px",
           padding: "32px",
           boxShadow: "0 4px 20px rgba(15, 23, 42, 0.08)",
           borderTop: role === "ADMIN" ? "5px solid #0f172a" : "5px solid #2563eb",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "18px" }}>
+        {/* Header */}
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
           <div style={{ background: "#eff6ff", padding: "10px", borderRadius: "10px" }}>
             <Navigation size={24} color="#2563eb" />
           </div>
           <div>
             <h1 style={{ margin: 0, fontSize: "22px", color: "#0f172a" }}>
-              {authMode === "SIGNUP" ? "Create OptiDeli Account" : "OptiDeli Sign In"}
+              {isSignUp ? "OptiDeli Sign Up" : "OptiDeli Log In"}
             </h1>
             <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
-              {authMode === "SIGNUP"
-                ? "Sign up to access your role dashboard"
-                : "Log in with your existing account"}
+              {isSignUp
+                ? "Create your account to get started"
+                : "Welcome back! Enter your credentials"}
             </p>
           </div>
         </div>
 
-        {/* Role Selector Tabs */}
+        {/* Role Tabs */}
         <div
           style={{
             display: "grid",
@@ -181,7 +161,7 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
         >
           <button
             type="button"
-            onClick={() => handleRoleSwitch("ADMIN")}
+            onClick={() => switchRole("ADMIN")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -204,7 +184,7 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
 
           <button
             type="button"
-            onClick={() => handleRoleSwitch("DRIVER")}
+            onClick={() => switchRole("DRIVER")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -227,59 +207,40 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
         </div>
 
         {error && (
-          <div
-            style={{
-              marginBottom: "14px",
-              padding: "10px 12px",
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              color: "#b91c1c",
-              borderRadius: "6px",
-              fontSize: "13px",
-            }}
-          >
+          <div style={{ marginBottom: "14px", padding: "10px 12px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: "6px", fontSize: "13px" }}>
             {error}
           </div>
         )}
 
         {successMsg && (
-          <div
-            style={{
-              marginBottom: "14px",
-              padding: "10px 12px",
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
-              color: "#15803d",
-              borderRadius: "6px",
-              fontSize: "13px",
-            }}
-          >
+          <div style={{ marginBottom: "14px", padding: "10px 12px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", borderRadius: "6px", fontSize: "13px" }}>
             {successMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: "grid", gap: "15px" }}>
-          {authMode === "SIGNUP" && (
+        {/* Form */}
+        <form onSubmit={handleSubmit} style={{ display: "grid", gap: "14px" }}>
+          {isSignUp && (
             <div>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "6px" }}>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "5px" }}>
                 Full Name
               </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder={role === "ADMIN" ? "e.g., Reshmitha" : "e.g., Arun Kumar"}
+                placeholder={role === "ADMIN" ? "Enter your full name" : "Enter driver full name"}
                 required
-                style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px" }}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px", boxSizing: "border-box" }}
               />
             </div>
           )}
 
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "6px" }}>
-              {authMode === "SIGNUP"
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "5px" }}>
+              {isSignUp
                 ? role === "ADMIN"
-                  ? "Work Email"
+                  ? "Email Address"
                   : "Phone Number"
                 : role === "ADMIN"
                 ? "Admin Email"
@@ -287,49 +248,49 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
             </label>
             <input
               type="text"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
+              value={emailOrPhone}
+              onChange={(e) => setEmailOrPhone(e.target.value)}
               placeholder={
-                authMode === "SIGNUP"
+                isSignUp
                   ? role === "ADMIN"
-                    ? "name@optideli.com"
+                    ? "you@example.com"
                     : "+91 98765 43210"
                   : role === "ADMIN"
-                  ? "admin@optideli.com"
-                  : "DRV01"
+                  ? "you@example.com"
+                  : "e.g., DRV01"
               }
               required
-              style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px" }}
+              style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px", boxSizing: "border-box" }}
             />
           </div>
 
-          {authMode === "SIGNUP" && role === "DRIVER" && (
+          {isSignUp && role === "DRIVER" && (
             <div>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "6px" }}>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "5px" }}>
                 Vehicle Number
               </label>
               <input
                 type="text"
                 value={vehicleNumber}
                 onChange={(e) => setVehicleNumber(e.target.value)}
-                placeholder="e.g., TS09-EV-5521"
+                placeholder="e.g., AP05-EV-1234"
                 required
-                style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px" }}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px", boxSizing: "border-box" }}
               />
             </div>
           )}
 
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "6px" }}>
-              {role === "ADMIN" ? "Password" : "4-Digit PIN"}
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#334155", marginBottom: "5px" }}>
+              {isSignUp ? "Create Password" : "Password"}
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="Enter password"
               required
-              style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px" }}
+              style={{ width: "100%", padding: "10px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "14px", boxSizing: "border-box" }}
             />
           </div>
 
@@ -352,15 +313,15 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
               gap: "8px",
             }}
           >
-            {authMode === "SIGNUP" ? <UserPlus size={16} /> : <LogIn size={16} />}
-            {authMode === "SIGNUP"
+            {isSignUp ? <UserPlus size={16} /> : <LogIn size={16} />}
+            {isSignUp
               ? `Sign Up as ${role === "ADMIN" ? "Admin" : "Driver"}`
               : `Log In as ${role === "ADMIN" ? "Admin" : "Driver"}`}
             <ArrowRight size={16} />
           </button>
         </form>
 
-        {/* Bottom Switch Between Sign Up and Log In */}
+        {/* Bottom Switch */}
         <div
           style={{
             marginTop: "20px",
@@ -371,10 +332,10 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
             color: "#64748b",
           }}
         >
-          {authMode === "SIGNUP" ? "Already have an account? " : "Don't have an account? "}
+          {isSignUp ? "Already have an account? " : "New to OptiDeli? "}
           <button
             type="button"
-            onClick={toggleAuthMode}
+            onClick={switchMode}
             style={{
               background: "none",
               border: "none",
@@ -385,7 +346,7 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
               fontSize: "13px",
             }}
           >
-            {authMode === "SIGNUP" ? "Log In" : "Sign Up"}
+            {isSignUp ? "Log In" : "Sign Up"}
           </button>
         </div>
       </div>
