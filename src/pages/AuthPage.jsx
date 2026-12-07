@@ -71,7 +71,7 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
       }
 
       if (role === "DRIVER") {
-        const newDriverId = `DRV0${drivers.length + 1}`;
+        const newDriverId = `DRV0${(drivers?.length || 0) + 1}`;
         const newDriver = {
           id: newDriverId,
           name: fullName.trim(),
@@ -81,7 +81,10 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
           status: "PENDING", // New drivers wait for Admin approval
         };
 
-        setDrivers((prev) => [...prev, newDriver]);
+        if (setDrivers) {
+          setDrivers((prev) => [...prev, newDriver]);
+        }
+
         setSuccessMsg(
           `Driver account created! Your Driver ID is ${newDriverId}. Switch to Admin to approve this account, then log in.`
         );
@@ -103,7 +106,7 @@ export default function AuthPage({ kitchens, drivers, setDrivers, onLogin }) {
 
     // LOG IN FLOW
     if (role === "DRIVER") {
-      const matchedDriver = drivers.find(
+      const matchedDriver = drivers?.find(
         (d) => d.id.toUpperCase() === input.toUpperCase()
       );
 
