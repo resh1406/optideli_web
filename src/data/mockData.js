@@ -1,0 +1,120 @@
+export const mockKitchens = [
+  {
+    id: "KIT-01",
+    name: "OptiDeli Central Cloud Kitchen — Madhapur",
+    address: "Plot 42, Hitech City Main Rd, Madhapur, Hyderabad",
+    latitude: 17.4483,
+    longitude: 78.3915,
+  },
+];
+
+export const mockDrivers = [
+  {
+    id: "DRV01",
+    name: "Ravi Kumar",
+    phone: "+91 98480 11223",
+    vehicle_number: "TS09-EV-4021",
+    capacity_kg: 25,
+    status: "APPROVED",
+  },
+  {
+    id: "DRV02",
+    name: "Suresh Babu",
+    phone: "+91 98480 44556",
+    vehicle_number: "TS09-AB-7712",
+    capacity_kg: 25,
+    status: "APPROVED",
+  },
+  {
+    id: "DRV03",
+    name: "Kiran Varma",
+    phone: "+91 98480 77889",
+    vehicle_number: "TS09-CD-3390",
+    capacity_kg: 20,
+    status: "PENDING",
+  },
+];
+
+export const mockOrders = [
+  {
+    id: "ORD-101",
+    customer_name: "Sneha Reddy",
+    phone: "+91 91234 56780",
+    delivery_address: "Flat 301, My Home Bhooja, Raidurg",
+    items: "2x Chicken Dum Biryani, 1x Double Ka Meetha",
+    weight_kg: 2.2,
+    time_window: "12:30 PM - 01:00 PM",
+    latitude: 17.4348,
+    longitude: 78.3842,
+    status: "ASSIGNED",
+  },
+  {
+    id: "ORD-102",
+    customer_name: "Karthik Nair",
+    phone: "+91 99887 66554",
+    delivery_address: "Tower B, DLF Cyber City, Gachibowli",
+    items: "1x Paneer Tikka Bowl, 2x Butter Naan",
+    weight_kg: 1.5,
+    time_window: "12:30 PM - 01:00 PM",
+    latitude: 17.4474,
+    longitude: 78.3562,
+    status: "ASSIGNED",
+  },
+  {
+    id: "ORD-103",
+    customer_name: "Ananya Sharma",
+    phone: "+91 98765 43210",
+    delivery_address: "Plot 18, Jubilee Hills Road No. 36",
+    items: "3x Veg Executive Thali",
+    weight_kg: 3.0,
+    time_window: "01:00 PM - 01:30 PM",
+    latitude: 17.4311,
+    longitude: 78.4112,
+    status: "PENDING",
+  },
+  {
+    id: "ORD-104",
+    customer_name: "Vikramaditya Rao",
+    phone: "+91 90001 22334",
+    delivery_address: "Villa 12, Botanical Garden Rd, Kondapur",
+    items: "2x Mutton Rogan Josh, 4x Garlic Naan",
+    weight_kg: 2.5,
+    time_window: "01:00 PM - 01:30 PM",
+    latitude: 17.4589,
+    longitude: 78.3688,
+    status: "PENDING",
+  },
+];
+
+export const mockOptimizedRoutes = [
+  {
+    route_id: "RT-1",
+    driver_id: "DRV01",
+    driver_name: "Ravi Kumar",
+    vehicle_number: "TS09-EV-4021",
+    total_distance_km: 6.8,
+    estimated_time_mins: 24,
+    stops: [
+      {
+        stop_number: 1,
+        order_id: "ORD-101",
+        customer_name: "Sneha Reddy",
+        delivery_address: "Flat 301, My Home Bhooja, Raidurg",
+        time_window: "12:30 PM - 01:00 PM",
+        latitude: 17.4348,
+        longitude: 78.3842,
+        status: "ASSIGNED",
+      },
+      {
+        stop_number: 2,
+        order_id: "ORD-102",
+        customer_name: "Karthik Nair",
+        delivery_address: "Tower B, DLF Cyber City, Gachibowli",
+        time_window: "12:30 PM - 01:00 PM",
+        latitude: 17.4474,
+        longitude: 78.3562,
+        status: "ASSIGNED",
+      },
+    ],
+  },
+];
